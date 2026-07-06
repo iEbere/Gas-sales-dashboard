@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gas Sales Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-base: #0f172a; /* Slate 900 */
+            --bg-card: rgba(255, 255, 255, 0.05);
+            --bg-card-hover: rgba(255, 255, 255, 0.08);
+            --border: rgba(255, 255, 255, 0.1);
+            --accent-blue: #3b82f6; /* Blue 500 */
+            --accent-blue-hover: #2563eb;
+            --accent-white: #ffffff;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism utility */
+        .glass {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+        }
+
+        header {
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(16px);
+            z-index: 100;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .header-title i { color: var(--accent-blue); font-size: 1.5rem; }
+        .date-display { font-size: 0.85rem; color: var(--text-muted); }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            width: 100%;
+            flex: 1;
+        }
+
+        /* Navigation */
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+
+        .nav-tabs::-webkit-scrollbar { display: none; }
+
+        .tab-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            padding: 0.6rem 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover { color: var(--text-main); background: var(--bg-card-hover); }
+        
+        .tab-btn.active {
+            background: var(--accent-blue);
+            color: var(--accent-white);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        /* Grid System */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+
+        /* Metrics Cards */
+        .metric-card {
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .metric-sub {
+            font-size: 0.8rem;
+            color: var(--success);
+        }
+
+        /* Forms & Inputs */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        label { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; }
+
+        input {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.85rem 1rem;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            transition: border 0.2s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 0.85rem;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary { background: var(--accent-blue); color: white; }
+        .btn-primary:hover { background: var(--accent-blue-hover); transform: translateY(-1px); }
+        
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-outline:hover { background: var(--bg-card-hover); }
+
+        .btn-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.2); }
+
+        /* Progress Bar */
+        .progress-track {
+            background: rgba(0,0,0,0.3);
+            height: 12px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), #60A5FA);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        
+        .progress-fill.warning { background: linear-gradient(90deg, var(--warning), #FCD34D); }
+        .progress-fill.danger { background: linear-gradient(90deg, var(--danger), #FCA5A5); }
+
+        /* Panels */
+        .panel { display: none; animation: fadeIn 0.3s ease; }
+        .panel.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Sales List */
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .list-item:last-child { border-bottom: none; }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-blue { background: rgba(59, 130, 246, 0.15); color: #60A5FA; }
+
+        /* Prediction Card */
+        .insight-card {
+            background: linear-gradient(145deg, rgba(59, 130, 246, 0.1), rgba(0,0,0,0));
+            border-left: 3px solid var(--accent-blue);
+            padding: 1rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+
+        .insight-icon { color: var(--accent-blue); font-size: 1.5rem; }
+        .insight-text h4 { font-size: 0.95rem; margin-bottom: 4px; }
+        .insight-text p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; }
+
+        /* Chart container */
+        .chart-container {
+            width: 100%;
+            height: 300px;
+            margin-top: 1rem;
+            position: relative;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .metric-value { font-size: 1.5rem; }
+            .header-title { font-size: 1.1rem; }
+            .container { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="auth-overlay" style="position: fixed; inset: 0; background: rgba(15,23,42,0.95); z-index: 1000; display: flex; justify-content: center; align-items: center;">
+        <!-- LOGIN PANEL -->
+        <div id="auth-login-panel" class="glass" style="padding: 2rem; width: 100%; max-width: 400px; text-align: center;">
+            <h2 style="margin-bottom: 1.5rem;"><i class="ti ti-flame" style="color:var(--accent-blue)"></i> Login</h2>
+            <div class="input-group">
+                <input type="email" id="login-email" placeholder="Email" style="width:100%">
+            </div>
+            <div class="input-group">
+                <input type="password" id="login-password" placeholder="Password" style="width:100%">
+            </div>
+            <div style="margin-top: 1.5rem;">
+                <button class="btn btn-primary" onclick="login()">Login</button>
+            </div>
+            <p id="login-error" style="color: var(--danger); margin-top: 1rem; font-size: 0.85rem; display: none;"></p>
+            <p style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                Don't have an account? <a href="#" onclick="toggleAuth('register')" style="color: var(--accent-blue); text-decoration: none;">Register</a>
+            </p>
+        </div>
+
+        <!-- REGISTER PANEL -->
+        <div id="auth-register-panel" class="glass" style="padding: 2rem; width: 100%; max-width: 400px; text-align: center; display: none;">
+            <h2 style="margin-bottom: 1.5rem;"><i class="ti ti-flame" style="color:var(--accent-blue)"></i> Register</h2>
+            <div class="input-group">
+                <input type="text" id="reg-fname" placeholder="First name" style="width:100%">
+            </div>
+            <div class="input-group">
+                <input type="email" id="reg-email" placeholder="Email" style="width:100%">
+            </div>
+            <div class="input-group">
+                <input type="password" id="reg-password" placeholder="Password" style="width:100%">
+            </div>
+            <div class="input-group">
+                <input type="password" id="reg-confirm" placeholder="Confirm password" style="width:100%">
+            </div>
+            <div style="margin-top: 1.5rem;">
+                <button class="btn btn-primary" onclick="register()">Create Account</button>
+            </div>
+            <p id="reg-error" style="color: var(--danger); margin-top: 1rem; font-size: 0.85rem; display: none;"></p>
+            <p id="reg-success" style="color: var(--success); margin-top: 1rem; font-size: 0.85rem; display: none;"></p>
+            <p style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                Already have an account? <a href="#" onclick="toggleAuth('login')" style="color: var(--accent-blue); text-decoration: none;">Log in</a>
+            </p>
+        </div>
+    </div>
+
+    <header>
+        <div class="header-title">
+            <i class="ti ti-flame"></i>
+            Gas Sales Dashboard
+        </div>
+        <div style="display:flex; align-items:center; gap: 1rem;">
+            <div class="date-display" id="header-date">Loading...</div>
+            <button class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;" onclick="logout()"><i class="ti ti-logout"></i> Logout</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Navigation -->
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('register', event)"><i class="ti ti-receipt"></i> Register</button>
+            <button class="tab-btn" onclick="switchTab('insights', event)"><i class="ti ti-bulb"></i> Insights</button>
+            <button class="tab-btn" onclick="switchTab('inventory', event)"><i class="ti ti-cylinder"></i> Inventory</button>
+            <button class="tab-btn" onclick="switchTab('history', event)"><i class="ti ti-chart-bar"></i> History</button>
+            <button class="tab-btn" onclick="switchTab('settings', event)"><i class="ti ti-settings"></i> Settings</button>
+        </div>
+
+        <!-- PANEL: REGISTER -->
+        <div id="panel-register" class="panel active">
+            
+            <div class="grid-4">
+                <div class="metric-card glass">
+                    <div class="metric-label"><i class="ti ti-cylinder"></i> Stock Remaining</div>
+                    <div class="metric-value" id="reg-stock">0.00 kg</div>
+                    <div class="progress-track"><div class="progress-fill" id="reg-stock-bar" style="width: 0%"></div></div>
+                </div>
+                <div class="metric-card glass">
+                    <div class="metric-label"><i class="ti ti-scale"></i> Sold Today</div>
+                    <div class="metric-value" id="reg-sold">0.00 kg</div>
+                    <div class="metric-sub" id="reg-rev" style="color:var(--text-muted)">₦0 revenue</div>
+                </div>
+            </div>
+
+            <!-- Smart Warning Area -->
+            <div id="smart-warning-area"></div>
+
+            <div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h3 style="margin-bottom: 1rem; font-size: 1.1rem;">Record a Sale</h3>
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label>Amount (₦)</label>
+                        <input type="number" id="inp-naira" placeholder="e.g. 1500" step="any" oninput="calcKg()">
+                    </div>
+                    <div class="input-group">
+                        <label>Weight (kg)</label>
+                        <input type="number" id="inp-kg" placeholder="e.g. 1.00" step="any" oninput="calcNaira()">
+                    </div>
+                </div>
+                <div id="sale-preview" style="display:none; font-size: 0.85rem; color: var(--success); margin-bottom: 1rem;"></div>
+                <button class="btn btn-primary" onclick="recordSale()">
+                    <i class="ti ti-plus"></i> Record Sale
+                </button>
+            </div>
+
+            <div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;" id="eod-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 style="font-size: 1.1rem;">Today's Summary</h3>
+                    <button class="btn btn-danger" style="width: auto; padding: 0.5rem 1rem; font-size: 0.85rem;" onclick="closeDay()">
+                        <i class="ti ti-moon"></i> Close Day
+                    </button>
+                </div>
+                <div id="today-sales-list">
+                    <div style="color:var(--text-muted); font-size: 0.9rem; text-align: center; padding: 1rem;">No sales recorded today.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL: INSIGHTS & PREDICTIONS -->
+        <div id="panel-insights" class="panel">
+            <h3 style="margin-bottom: 1rem;">Smart Predictions</h3>
+            
+            <div id="insight-breakeven" class="insight-card">
+                <i class="ti ti-target insight-icon"></i>
+                <div class="insight-text">
+                    <h4>Breakeven Tracker</h4>
+                    <p id="txt-breakeven">Loading...</p>
+                </div>
+            </div>
+
+            <div id="insight-depletion" class="insight-card" style="border-left-color: var(--warning)">
+                <i class="ti ti-hourglass-empty insight-icon" style="color: var(--warning)"></i>
+                <div class="insight-text">
+                    <h4>Stock Depletion Forecast</h4>
+                    <p id="txt-depletion">Loading...</p>
+                </div>
+            </div>
+
+            <div id="insight-pattern" class="insight-card" style="border-left-color: var(--success)">
+                <i class="ti ti-trending-up insight-icon" style="color: var(--success)"></i>
+                <div class="insight-text">
+                    <h4>Sales Pattern Intelligence</h4>
+                    <p id="txt-pattern">Need more days of data to identify patterns.</p>
+                </div>
+            </div>
+
+            <div class="glass" style="padding: 1.5rem; margin-top: 1.5rem;">
+                <h3 style="margin-bottom: 1rem; font-size: 1.1rem;">Current Cylinder Economics</h3>
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label>Cost of Cylinder</label>
+                        <div style="font-size: 1.2rem; font-weight: 600;">₦<span id="stat-cyl-cost">0</span></div>
+                    </div>
+                    <div class="input-group">
+                        <label>Expected Profit</label>
+                        <div style="font-size: 1.2rem; font-weight: 600; color: var(--success)">₦<span id="stat-cyl-profit">0</span></div>
+                    </div>
+                    <div class="input-group">
+                        <label>Cost per kg</label>
+                        <div>₦<span id="stat-cpkg">0.00</span></div>
+                    </div>
+                    <div class="input-group">
+                        <label>Profit per kg</label>
+                        <div style="color: var(--success)">₦<span id="stat-ppkg">0.00</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL: INVENTORY -->
+        <div id="panel-inventory" class="panel">
+            <div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h3 style="margin-bottom: 1rem; font-size: 1.1rem;">Restock Cylinder (50kg)</h3>
+                <div class="input-group">
+                    <label>How much did you pay for this new cylinder? (₦)</label>
+                    <input type="number" id="inp-restock" placeholder="e.g. 65000">
+                </div>
+                <button class="btn btn-outline" style="border-color: var(--success); color: var(--success)" onclick="restock()">
+                    <i class="ti ti-refresh"></i> Add New 50kg Cylinder
+                </button>
+            </div>
+
+            <h3 style="margin-bottom: 1rem;">Cylinder History</h3>
+            <div class="glass" id="cyl-history-list" style="padding: 0.5rem 0;">
+                <div style="color:var(--text-muted); font-size: 0.9rem; text-align: center; padding: 1rem;">No history yet.</div>
+            </div>
+        </div>
+
+        <!-- PANEL: HISTORY -->
+        <div id="panel-history" class="panel">
+            <div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h3 style="margin-bottom: 1rem;">Revenue Trend (Last 14 Days)</h3>
+                <div class="chart-container">
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 1rem;">Daily Summaries</h3>
+            <div class="glass" id="daily-history-list" style="padding: 0.5rem 0;">
+                <div style="color:var(--text-muted); font-size: 0.9rem; text-align: center; padding: 1rem;">No past days saved.</div>
+            </div>
+        </div>
+
+        <!-- PANEL: SETTINGS -->
+        <div id="panel-settings" class="panel">
+            <div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h3 style="margin-bottom: 1rem; font-size: 1.1rem;">Pricing Configuration</h3>
+                <div class="input-group">
+                    <label>Selling Price per kg (₦)</label>
+                    <input type="number" id="inp-sellprice" step="any">
+                </div>
+                <button class="btn btn-primary" onclick="saveSettings()">
+                    <i class="ti ti-device-floppy"></i> Update Price
+                </button>
+            </div>
+
+            <div class="glass" style="padding: 1.5rem; border: 1px solid rgba(239, 68, 68, 0.3);">
+                <h3 style="margin-bottom: 1rem; font-size: 1.1rem; color: var(--danger)">Danger Zone</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Wipe all data and start completely fresh.</p>
+                <button class="btn btn-danger" onclick="factoryReset()">
+                    <i class="ti ti-trash"></i> Reset All Data
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="gas_sales_dashboard.js"></script>
+</body>
+</html>
